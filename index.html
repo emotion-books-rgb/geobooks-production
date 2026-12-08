@@ -1,0 +1,1384 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>지오북스 제작관리 시스템</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; font-family: 'Noto Sans KR', sans-serif; background: #f4f6f9; color: #1a1a1a; }
+a { text-decoration: none; color: inherit; }
+
+/* ── 로그인 화면 ── */
+#loginScreen {
+  position: fixed; inset: 0; background: #1a3a2a;
+  display: flex; align-items: center; justify-content: center; z-index: 9999;
+}
+.login-box {
+  background: #fff; border-radius: 16px; padding: 48px 40px; width: 360px;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+}
+.login-logo { text-align: center; margin-bottom: 32px; }
+.login-logo-icon {
+  width: 56px; height: 56px; background: #3a7d44; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  color: #fff; font-size: 22px; font-weight: 700; margin: 0 auto 12px;
+}
+.login-logo h2 { font-size: 20px; font-weight: 700; margin: 0; color: #1a1a1a; }
+.login-logo p { font-size: 13px; color: #888; margin: 4px 0 0; }
+.login-field { margin-bottom: 16px; }
+.login-field label { display: block; font-size: 13px; font-weight: 500; margin-bottom: 6px; color: #444; }
+.login-field input {
+  width: 100%; padding: 10px 14px; border: 1px solid #ddd; border-radius: 8px;
+  font-size: 14px; font-family: inherit; outline: none;
+  transition: border-color 0.2s;
+}
+.login-field input:focus { border-color: #3a7d44; }
+.login-btn {
+  width: 100%; padding: 12px; background: #3a7d44; color: #fff;
+  border: none; border-radius: 8px; font-size: 15px; font-weight: 600;
+  cursor: pointer; margin-top: 8px; font-family: inherit;
+  transition: background 0.2s;
+}
+.login-btn:hover { background: #2e6636; }
+.login-err { color: #e53935; font-size: 13px; text-align: center; margin-top: 10px; display: none; }
+
+/* ── 상단 헤더 ── */
+header {
+  background: #1a3a2a; color: #fff; padding: 0 32px;
+  height: 60px; display: flex; align-items: center; justify-content: space-between;
+  position: sticky; top: 0; z-index: 100;
+}
+.header-left { display: flex; align-items: center; gap: 12px; }
+.header-logo {
+  width: 36px; height: 36px; background: #3a7d44; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 700;
+}
+.header-title { font-size: 17px; font-weight: 700; }
+.header-sub { font-size: 12px; color: #8ab; margin-left: 4px; }
+.header-right { display: flex; align-items: center; gap: 16px; }
+.header-user { font-size: 13px; color: #8ab; }
+.logout-btn {
+  padding: 6px 14px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.2);
+  color: #fff; border-radius: 6px; font-size: 12px; cursor: pointer; font-family: inherit;
+}
+.logout-btn:hover { background: rgba(255,255,255,0.2); }
+
+/* ── 탭 네비 ── */
+.tab-nav {
+  background: #fff; border-bottom: 1px solid #e0e0e0;
+  display: flex; padding: 0 32px; gap: 0;
+}
+.tab-btn {
+  padding: 14px 20px; font-size: 14px; font-weight: 500; color: #666;
+  border: none; background: none; cursor: pointer; font-family: inherit;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
+  transition: color 0.2s;
+}
+.tab-btn:hover { color: #3a7d44; }
+.tab-btn.active { color: #3a7d44; border-bottom-color: #3a7d44; font-weight: 600; }
+
+/* ── 메인 컨테이너 ── */
+.main { padding: 28px 32px; max-width: 1400px; margin: 0 auto; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+
+/* ── 카드 ── */
+.card {
+  background: #fff; border-radius: 12px; padding: 24px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 20px;
+}
+.card-title {
+  font-size: 16px; font-weight: 700; margin: 0 0 20px;
+  display: flex; align-items: center; gap: 8px;
+}
+.card-title span { font-size: 20px; }
+
+/* ── 통계 그리드 ── */
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+.stat-card {
+  background: #fff; border-radius: 12px; padding: 20px 24px;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+  border-left: 4px solid #3a7d44;
+}
+.stat-card.blue { border-left-color: #1976d2; }
+.stat-card.orange { border-left-color: #f57c00; }
+.stat-card.red { border-left-color: #e53935; }
+.stat-label { font-size: 12px; color: #888; margin-bottom: 8px; }
+.stat-value { font-size: 28px; font-weight: 700; color: #1a1a1a; }
+.stat-unit { font-size: 14px; font-weight: 400; color: #888; margin-left: 4px; }
+
+/* ── 테이블 ── */
+.tbl-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th {
+  background: #f8f9fa; padding: 10px 12px; text-align: left;
+  font-size: 12px; font-weight: 600; color: #666;
+  border-bottom: 1px solid #e0e0e0; white-space: nowrap;
+}
+td { padding: 10px 12px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: #fafafa; }
+
+/* ── 버튼 ── */
+.btn {
+  padding: 8px 16px; border-radius: 7px; font-size: 13px; font-weight: 500;
+  cursor: pointer; border: none; font-family: inherit; transition: 0.2s;
+}
+.btn-primary { background: #3a7d44; color: #fff; }
+.btn-primary:hover { background: #2e6636; }
+.btn-secondary { background: #f0f0f0; color: #444; }
+.btn-secondary:hover { background: #e0e0e0; }
+.btn-danger { background: #fdecea; color: #c62828; }
+.btn-danger:hover { background: #f9c3c0; }
+.btn-sm { padding: 5px 10px; font-size: 12px; }
+.btn-icon { background: none; border: none; cursor: pointer; font-size: 16px; padding: 4px; }
+
+/* ── 뱃지 ── */
+.badge {
+  display: inline-block; padding: 2px 8px; border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+}
+.badge-new { background: #fff3cd; color: #856404; }
+.badge-sale { background: #e8f5e9; color: #2e7d32; }
+.badge-low { background: #fdecea; color: #c62828; }
+.badge-oop { background: #f3e5f5; color: #7b1fa2; }
+
+/* ── 폼 ── */
+.form-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.form-grid-2 { grid-template-columns: repeat(2, 1fr); }
+.form-row { display: flex; gap: 16px; flex-wrap: wrap; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group label { font-size: 12px; font-weight: 600; color: #555; }
+.form-group input, .form-group select, .form-group textarea {
+  padding: 8px 12px; border: 1px solid #ddd; border-radius: 7px;
+  font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s;
+}
+.form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+  border-color: #3a7d44;
+}
+.form-group textarea { resize: vertical; min-height: 80px; }
+.form-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
+
+/* ── 모달 ── */
+.modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 500;
+  background: rgba(0,0,0,0.5); align-items: center; justify-content: center;
+}
+.modal-overlay.open { display: flex; }
+.modal-box {
+  background: #fff; border-radius: 16px; width: 90%; max-width: 640px;
+  max-height: 90vh; overflow-y: auto;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+  animation: modalIn 0.2s ease;
+}
+@keyframes modalIn { from { opacity:0; transform:translateY(-16px); } to { opacity:1; transform:translateY(0); } }
+.modal-header {
+  padding: 20px 24px 16px; border-bottom: 1px solid #f0f0f0;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.modal-header h3 { margin: 0; font-size: 17px; font-weight: 700; }
+.modal-close { background: none; border: none; font-size: 22px; cursor: pointer; color: #888; line-height: 1; }
+.modal-body { padding: 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid #f0f0f0; display: flex; gap: 10px; justify-content: flex-end; }
+
+/* ── 진행바 ── */
+.progress-bar { background: #e0e0e0; border-radius: 20px; height: 8px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 20px; background: #3a7d44; transition: width 0.3s; }
+.progress-fill.warning { background: #f57c00; }
+.progress-fill.danger { background: #e53935; }
+
+/* ── 설정 패널 ── */
+.settings-section { margin-bottom: 28px; }
+.settings-section h4 { font-size: 14px; font-weight: 700; color: #333; margin: 0 0 14px; }
+.settings-row {
+  display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+  padding: 12px 16px; background: #f8f9fa; border-radius: 8px;
+}
+.settings-row label { font-size: 13px; color: #444; flex: 1; }
+.settings-row input {
+  width: 320px; padding: 7px 11px; border: 1px solid #ddd; border-radius: 6px;
+  font-size: 13px; font-family: inherit;
+}
+
+/* ── 반응형 ── */
+@media (max-width: 900px) {
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .form-grid { grid-template-columns: 1fr 1fr; }
+  .main { padding: 16px; }
+  .tab-nav { padding: 0 16px; overflow-x: auto; }
+  header { padding: 0 16px; }
+}
+@media (max-width: 600px) {
+  .stat-grid { grid-template-columns: 1fr 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── 로그인 화면 ── -->
+<div id="loginScreen">
+  <div class="login-box">
+    <div class="login-logo">
+      <div class="login-logo-icon">지오</div>
+      <h2>지오북스 제작관리</h2>
+      <p>내부 직원 전용 시스템</p>
+    </div>
+    <div class="login-field">
+      <label>아이디</label>
+      <input type="text" id="loginId" placeholder="아이디 입력" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-field">
+      <label>비밀번호</label>
+      <input type="password" id="loginPw" placeholder="비밀번호 입력" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()">로그인</button>
+    <div class="login-err" id="loginErr">아이디 또는 비밀번호가 올바르지 않습니다.</div>
+  </div>
+</div>
+
+<!-- ── 헤더 ── -->
+<header>
+  <div class="header-left">
+    <div class="header-logo">지오</div>
+    <div>
+      <span class="header-title">지오북스 제작관리</span>
+      <span class="header-sub">내부 시스템</span>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="header-user" id="headerUser"></span>
+    <button class="logout-btn" onclick="doLogout()">로그아웃</button>
+  </div>
+</header>
+
+<!-- ── 탭 네비게이션 ── -->
+<div class="tab-nav">
+  <button class="tab-btn active" onclick="switchTab('dashboard')">📊 대시보드</button>
+  <button class="tab-btn" onclick="switchTab('stock')">📦 재고 현황</button>
+  <button class="tab-btn" onclick="switchTab('sales')">📈 판매 기록</button>
+  <button class="tab-btn" onclick="switchTab('spec')">📐 제작 사양</button>
+  <button class="tab-btn" onclick="switchTab('schedule')">📅 제작 일정</button>
+  <button class="tab-btn" onclick="switchTab('settings')">⚙️ 설정</button>
+</div>
+
+<!-- ── 메인 ── -->
+<div class="main">
+
+  <!-- 대시보드 -->
+  <div class="tab-panel active" id="panel-dashboard">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-label">전체 도서</div>
+        <div class="stat-value" id="st-total">-<span class="stat-unit">종</span></div>
+      </div>
+      <div class="stat-card blue">
+        <div class="stat-label">총 재고</div>
+        <div class="stat-value" id="st-stock">-<span class="stat-unit">부</span></div>
+      </div>
+      <div class="stat-card orange">
+        <div class="stat-label">이번 달 판매</div>
+        <div class="stat-value" id="st-month">-<span class="stat-unit">부</span></div>
+      </div>
+      <div class="stat-card red">
+        <div class="stat-label">재고 부족 (100부 이하)</div>
+        <div class="stat-value" id="st-low">-<span class="stat-unit">종</span></div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+      <div class="card">
+        <div class="card-title"><span>⚠️</span> 재고 부족 도서</div>
+        <div class="tbl-wrap">
+          <table id="lowStockTable">
+            <thead><tr><th>도서명</th><th>현재재고</th><th>상태</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title"><span>📅</span> 진행 중인 제작 일정</div>
+        <div class="tbl-wrap">
+          <table id="activeScheduleTable">
+            <thead><tr><th>도서명</th><th>단계</th><th>납품예정일</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title"><span>📈</span> 월별 판매 현황 (최근 6개월)</div>
+      <canvas id="salesChart" height="80"></canvas>
+    </div>
+  </div>
+
+  <!-- 재고 현황 -->
+  <div class="tab-panel" id="panel-stock">
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span><span>📦</span> 도서별 재고 현황</span>
+        <div style="display:flex; gap:10px;">
+          <input type="text" id="stockSearch" placeholder="도서명 검색..." style="padding:7px 12px; border:1px solid #ddd; border-radius:7px; font-size:13px; width:200px;" oninput="renderStockTable()">
+          <button class="btn btn-primary" onclick="openStockModal()">+ 재고 입출고</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table id="stockTable">
+          <thead>
+            <tr>
+              <th>도서명</th><th>저자</th><th>초판부수</th><th>총입고</th>
+              <th>총출고(판매)</th><th>현재재고</th><th>재고율</th><th>관리</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 판매 기록 -->
+  <div class="tab-panel" id="panel-sales">
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span><span>📈</span> 판매 기록</span>
+        <div style="display:flex; gap:10px; align-items:center;">
+          <select id="salesYear" onchange="renderSalesTable()" style="padding:7px 12px; border:1px solid #ddd; border-radius:7px; font-size:13px;">
+          </select>
+          <button class="btn btn-primary" onclick="openSalesModal()">+ 판매 입력</button>
+        </div>
+      </div>
+      <div class="tbl-wrap">
+        <table id="salesTable">
+          <thead>
+            <tr>
+              <th>도서명</th>
+              <th>1월</th><th>2월</th><th>3월</th><th>4월</th><th>5월</th><th>6월</th>
+              <th>7월</th><th>8월</th><th>9월</th><th>10월</th><th>11월</th><th>12월</th>
+              <th>연간합계</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 제작 사양 -->
+  <div class="tab-panel" id="panel-spec">
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span><span>📐</span> 제작 사양</span>
+        <button class="btn btn-primary" onclick="openSpecModal()">+ 사양 등록</button>
+      </div>
+      <div class="tbl-wrap">
+        <table id="specTable">
+          <thead>
+            <tr>
+              <th>도서명</th><th>판형</th><th>페이지수</th><th>제본방식</th>
+              <th>날개</th><th>표지종이</th><th>내지종이</th><th>컬러</th><th>특수공정</th><th>관리</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 제작 일정 -->
+  <div class="tab-panel" id="panel-schedule">
+    <div class="card">
+      <div class="card-title" style="justify-content:space-between;">
+        <span><span>📅</span> 제작 일정</span>
+        <button class="btn btn-primary" onclick="openScheduleModal()">+ 일정 등록</button>
+      </div>
+      <div class="tbl-wrap">
+        <table id="scheduleTable">
+          <thead>
+            <tr>
+              <th>도서명</th><th>제작부수</th><th>편집완료</th><th>인쇄발주</th>
+              <th>인쇄완료</th><th>납품예정</th><th>납품완료</th><th>인쇄소</th><th>진행상태</th><th>관리</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- 설정 -->
+  <div class="tab-panel" id="panel-settings">
+    <div class="card">
+      <div class="card-title"><span>⚙️</span> 시스템 설정</div>
+      <div class="settings-section">
+        <h4>🔗 Google Apps Script 연동</h4>
+        <div class="settings-row">
+          <label>Apps Script URL<br><small style="color:#999;">도서목록 불러오기에 사용됩니다</small></label>
+          <input type="text" id="settingScriptUrl" placeholder="https://script.google.com/macros/s/.../exec">
+        </div>
+        <div style="display:flex; gap:10px; margin-top:12px;">
+          <button class="btn btn-primary" onclick="saveSettings()">저장 및 도서목록 불러오기</button>
+          <button class="btn btn-secondary" onclick="testConnection()">연결 테스트</button>
+        </div>
+        <div id="settingMsg" style="margin-top:10px; font-size:13px;"></div>
+      </div>
+      <div class="settings-section">
+        <h4>🔑 로그인 계정 관리</h4>
+        <div id="accountList"></div>
+        <button class="btn btn-secondary" onclick="openAccountModal()" style="margin-top:10px;">+ 계정 추가</button>
+      </div>
+      <div class="settings-section">
+        <h4>💾 데이터 관리</h4>
+        <div style="display:flex; gap:10px;">
+          <button class="btn btn-secondary" onclick="exportData()">📥 데이터 내보내기 (JSON)</button>
+          <button class="btn btn-secondary" onclick="importData()">📤 데이터 가져오기</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="doImport(event)">
+        </div>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /main -->
+
+<!-- ── 모달들 ── -->
+
+<!-- 재고 입출고 모달 -->
+<div class="modal-overlay" id="stockModal" onclick="if(event.target===this)closeModal('stockModal')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="stockModalTitle">재고 입출고</h3>
+      <button class="modal-close" onclick="closeModal('stockModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid form-grid-2" style="margin-bottom:16px;">
+        <div class="form-group">
+          <label>도서 선택</label>
+          <select id="f-stock-book"></select>
+        </div>
+        <div class="form-group">
+          <label>구분</label>
+          <select id="f-stock-type">
+            <option value="in">입고</option>
+            <option value="out">출고</option>
+            <option value="init">초판 설정</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>수량 (부)</label>
+          <input type="number" id="f-stock-qty" min="1" placeholder="수량 입력">
+        </div>
+        <div class="form-group">
+          <label>날짜</label>
+          <input type="date" id="f-stock-date">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>메모</label>
+        <textarea id="f-stock-memo" placeholder="입출고 사유, 거래처 등"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('stockModal')">취소</button>
+      <button class="btn btn-primary" onclick="saveStock()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 판매 입력 모달 -->
+<div class="modal-overlay" id="salesModal" onclick="if(event.target===this)closeModal('salesModal')">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3>판매 입력</h3>
+      <button class="modal-close" onclick="closeModal('salesModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid form-grid-2" style="margin-bottom:16px;">
+        <div class="form-group">
+          <label>도서 선택</label>
+          <select id="f-sales-book"></select>
+        </div>
+        <div class="form-group">
+          <label>연도</label>
+          <input type="number" id="f-sales-year" min="2000" max="2099" placeholder="예: 2024">
+        </div>
+        <div class="form-group">
+          <label>월</label>
+          <select id="f-sales-month">
+            <option value="1">1월</option><option value="2">2월</option>
+            <option value="3">3월</option><option value="4">4월</option>
+            <option value="5">5월</option><option value="6">6월</option>
+            <option value="7">7월</option><option value="8">8월</option>
+            <option value="9">9월</option><option value="10">10월</option>
+            <option value="11">11월</option><option value="12">12월</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>판매량 (부)</label>
+          <input type="number" id="f-sales-qty" min="0" placeholder="판매 수량">
+        </div>
+      </div>
+      <div class="form-group">
+        <label>메모</label>
+        <textarea id="f-sales-memo" placeholder="판매 채널, 특이사항 등"></textarea>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('salesModal')">취소</button>
+      <button class="btn btn-primary" onclick="saveSales()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 제작 사양 모달 -->
+<div class="modal-overlay" id="specModal" onclick="if(event.target===this)closeModal('specModal')">
+  <div class="modal-box" style="max-width:720px;">
+    <div class="modal-header">
+      <h3 id="specModalTitle">제작 사양 등록</h3>
+      <button class="modal-close" onclick="closeModal('specModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" style="margin-bottom:16px;">
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>도서 선택</label>
+          <select id="f-spec-book"></select>
+        </div>
+        <div class="form-group">
+          <label>판형</label>
+          <select id="f-spec-size">
+            <option>신국판 (153×224mm)</option>
+            <option>46판 (127×188mm)</option>
+            <option>크라운판 (176×248mm)</option>
+            <option>4×6배판 (188×257mm)</option>
+            <option>A4 (210×297mm)</option>
+            <option>B5 (182×257mm)</option>
+            <option>A5 (148×210mm)</option>
+            <option>기타</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>판형 직접 입력 (mm)</label>
+          <input type="text" id="f-spec-size-custom" placeholder="예: 170×230mm">
+        </div>
+        <div class="form-group">
+          <label>페이지 수</label>
+          <input type="number" id="f-spec-pages" placeholder="예: 256">
+        </div>
+        <div class="form-group">
+          <label>제본방식</label>
+          <select id="f-spec-binding">
+            <option>무선제본</option>
+            <option>양장제본</option>
+            <option>반양장</option>
+            <option>중철제본</option>
+            <option>링제본</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>날개</label>
+          <select id="f-spec-wing">
+            <option value="없음">없음</option>
+            <option value="앞날개">앞날개</option>
+            <option value="뒷날개">뒷날개</option>
+            <option value="양날개">양날개</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>표지 종이</label>
+          <input type="text" id="f-spec-cover-paper" placeholder="예: 아트지 250g">
+        </div>
+        <div class="form-group">
+          <label>내지 종이</label>
+          <input type="text" id="f-spec-inner-paper" placeholder="예: 미색모조지 80g">
+        </div>
+        <div class="form-group">
+          <label>내지 컬러</label>
+          <select id="f-spec-color">
+            <option>흑백 (1도)</option>
+            <option>2도</option>
+            <option>4도 (컬러)</option>
+            <option>혼합 (흑백+컬러)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>표지 특수공정</label>
+          <input type="text" id="f-spec-special" placeholder="예: 무광 코팅, 형압, 별색">
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>기타 사항</label>
+          <textarea id="f-spec-note" placeholder="띠지, 별책부록, 스티커 등 기타 사항"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('specModal')">취소</button>
+      <button class="btn btn-primary" onclick="saveSpec()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 제작 일정 모달 -->
+<div class="modal-overlay" id="scheduleModal" onclick="if(event.target===this)closeModal('scheduleModal')">
+  <div class="modal-box" style="max-width:720px;">
+    <div class="modal-header">
+      <h3 id="scheduleModalTitle">제작 일정 등록</h3>
+      <button class="modal-close" onclick="closeModal('scheduleModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" style="margin-bottom:16px;">
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>도서 선택</label>
+          <select id="f-sch-book"></select>
+        </div>
+        <div class="form-group">
+          <label>제작 부수</label>
+          <input type="number" id="f-sch-qty" placeholder="예: 1000">
+        </div>
+        <div class="form-group">
+          <label>인쇄소</label>
+          <input type="text" id="f-sch-printer" placeholder="인쇄소명">
+        </div>
+        <div class="form-group">
+          <label>편집 완료일</label>
+          <input type="date" id="f-sch-edit">
+        </div>
+        <div class="form-group">
+          <label>인쇄 발주일</label>
+          <input type="date" id="f-sch-order">
+        </div>
+        <div class="form-group">
+          <label>인쇄 완료일</label>
+          <input type="date" id="f-sch-print">
+        </div>
+        <div class="form-group">
+          <label>납품 예정일</label>
+          <input type="date" id="f-sch-delivery">
+        </div>
+        <div class="form-group">
+          <label>납품 완료일</label>
+          <input type="date" id="f-sch-done">
+        </div>
+        <div class="form-group">
+          <label>진행 상태</label>
+          <select id="f-sch-status">
+            <option value="편집중">편집중</option>
+            <option value="인쇄중">인쇄중</option>
+            <option value="납품완료">납품완료</option>
+            <option value="보류">보류</option>
+          </select>
+        </div>
+        <div class="form-group" style="grid-column:1/-1;">
+          <label>메모</label>
+          <textarea id="f-sch-memo" placeholder="특이사항, 추가 비용 등"></textarea>
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('scheduleModal')">취소</button>
+      <button class="btn btn-primary" onclick="saveSchedule()">저장</button>
+    </div>
+  </div>
+</div>
+
+<!-- 계정 추가 모달 -->
+<div class="modal-overlay" id="accountModal" onclick="if(event.target===this)closeModal('accountModal')">
+  <div class="modal-box" style="max-width:400px;">
+    <div class="modal-header">
+      <h3>계정 추가</h3>
+      <button class="modal-close" onclick="closeModal('accountModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>아이디</label>
+        <input type="text" id="f-acc-id" placeholder="아이디">
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>비밀번호</label>
+        <input type="password" id="f-acc-pw" placeholder="비밀번호">
+      </div>
+      <div class="form-group">
+        <label>이름/직책</label>
+        <input type="text" id="f-acc-name" placeholder="예: 홍길동 편집장">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('accountModal')">취소</button>
+      <button class="btn btn-primary" onclick="saveAccount()">추가</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════
+//  데이터 스토어 (localStorage)
+// ════════════════════════════════
+const DB_KEY = 'geobooks_prod';
+
+function loadDB() {
+  try { return JSON.parse(localStorage.getItem(DB_KEY) || '{}'); } catch(e) { return {}; }
+}
+function saveDB(db) {
+  localStorage.setItem(DB_KEY, JSON.stringify(db));
+}
+function getDB() {
+  const db = loadDB();
+  if (!db.books)     db.books = [];
+  if (!db.stock)     db.stock = [];      // 입출고 기록
+  if (!db.stockMap)  db.stockMap = {};   // {isbn: {init, totalIn, totalOut}}
+  if (!db.sales)     db.sales = [];      // {isbn, year, month, qty, memo}
+  if (!db.specs)     db.specs = [];      // 제작사양
+  if (!db.schedules) db.schedules = [];  // 제작일정
+  if (!db.accounts)  db.accounts = [{ id:'admin', pw:'geobooks2024', name:'관리자' }];
+  if (!db.scriptUrl) db.scriptUrl = '';
+  return db;
+}
+
+// ════════════════════════════════
+//  로그인
+// ════════════════════════════════
+function doLogin() {
+  const id = document.getElementById('loginId').value.trim();
+  const pw = document.getElementById('loginPw').value;
+  const db = getDB();
+  const user = db.accounts.find(a => a.id === id && a.pw === pw);
+  if (user) {
+    sessionStorage.setItem('prod_user', user.name || user.id);
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('headerUser').textContent = user.name || user.id;
+    initApp();
+  } else {
+    document.getElementById('loginErr').style.display = 'block';
+  }
+}
+function doLogout() {
+  sessionStorage.removeItem('prod_user');
+  location.reload();
+}
+function checkLogin() {
+  const u = sessionStorage.getItem('prod_user');
+  if (u) {
+    document.getElementById('loginScreen').style.display = 'none';
+    document.getElementById('headerUser').textContent = u;
+    return true;
+  }
+  return false;
+}
+
+// ════════════════════════════════
+//  탭 전환
+// ════════════════════════════════
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach((b,i) => {
+    const tabs = ['dashboard','stock','sales','spec','schedule','settings'];
+    b.classList.toggle('active', tabs[i] === name);
+  });
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  if (name === 'dashboard') renderDashboard();
+  if (name === 'stock') renderStockTable();
+  if (name === 'sales') renderSalesTable();
+  if (name === 'spec') renderSpecTable();
+  if (name === 'schedule') renderScheduleTable();
+  if (name === 'settings') renderSettings();
+}
+
+// ════════════════════════════════
+//  도서 목록 (Apps Script 연동)
+// ════════════════════════════════
+async function fetchBooks() {
+  const db = getDB();
+  if (!db.scriptUrl) return;
+  try {
+    const res = await fetch(db.scriptUrl + '?action=getBooks');
+    const data = await res.json();
+    if (data.books) {
+      db.books = data.books;
+      saveDB(db);
+      populateBookSelects();
+    }
+  } catch(e) {}
+}
+
+function populateBookSelects() {
+  const db = getDB();
+  const books = db.books;
+  const selects = ['f-stock-book','f-sales-book','f-spec-book','f-sch-book'];
+  selects.forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const cur = sel.value;
+    sel.innerHTML = '<option value="">-- 도서 선택 --</option>' +
+      books.map(b => `<option value="${b.isbn}">${b.title}</option>`).join('');
+    if (cur) sel.value = cur;
+  });
+}
+
+function bookByIsbn(isbn) {
+  return getDB().books.find(b => b.isbn === isbn) || null;
+}
+function bookTitle(isbn) {
+  const b = bookByIsbn(isbn);
+  return b ? b.title : isbn || '-';
+}
+
+// ════════════════════════════════
+//  재고
+// ════════════════════════════════
+function getStockSummary(isbn) {
+  const db = getDB();
+  const records = db.stock.filter(s => s.isbn === isbn);
+  let init = 0, totalIn = 0, totalOut = 0;
+  records.forEach(r => {
+    if (r.type === 'init') init = r.qty;
+    else if (r.type === 'in') totalIn += r.qty;
+    else if (r.type === 'out') totalOut += r.qty;
+  });
+  return { init, totalIn, totalOut, current: init + totalIn - totalOut };
+}
+
+function renderStockTable() {
+  const db = getDB();
+  const q = document.getElementById('stockSearch')?.value.toLowerCase() || '';
+  const books = db.books.filter(b => !q || b.title.toLowerCase().includes(q));
+  const tbody = document.querySelector('#stockTable tbody');
+  if (!books.length) {
+    tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;color:#999;padding:32px;">도서 없음 — 설정에서 Apps Script URL을 연결하세요</td></tr>';
+    return;
+  }
+  tbody.innerHTML = books.map(b => {
+    const s = getStockSummary(b.isbn);
+    const pct = s.init + s.totalIn > 0 ? Math.round(s.current / (s.init + s.totalIn) * 100) : 0;
+    const cls = s.current <= 0 ? 'danger' : s.current <= 100 ? 'warning' : '';
+    const badge = s.current <= 0
+      ? '<span class="badge badge-oop">품절</span>'
+      : s.current <= 100
+        ? '<span class="badge badge-low">부족</span>'
+        : '<span class="badge badge-sale">양호</span>';
+    return `<tr>
+      <td><strong>${b.title}</strong></td>
+      <td style="color:#666;">${b.author||'-'}</td>
+      <td style="text-align:right;">${s.init.toLocaleString()}</td>
+      <td style="text-align:right;">${s.totalIn.toLocaleString()}</td>
+      <td style="text-align:right;">${s.totalOut.toLocaleString()}</td>
+      <td style="text-align:right; font-weight:700; color:${s.current<=100?'#e53935':'#1a1a1a'};">${s.current.toLocaleString()}</td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <div class="progress-bar" style="width:80px;">
+            <div class="progress-fill ${cls}" style="width:${Math.min(pct,100)}%;"></div>
+          </div>
+          <span style="font-size:12px;color:#888;">${pct}%</span>
+        </div>
+      </td>
+      <td>${badge}</td>
+    </tr>`;
+  }).join('');
+}
+
+function openStockModal() {
+  populateBookSelects();
+  document.getElementById('f-stock-date').value = new Date().toISOString().slice(0,10);
+  document.getElementById('f-stock-qty').value = '';
+  document.getElementById('f-stock-memo').value = '';
+  openModal('stockModal');
+}
+
+function saveStock() {
+  const isbn = document.getElementById('f-stock-book').value;
+  const type = document.getElementById('f-stock-type').value;
+  const qty = parseInt(document.getElementById('f-stock-qty').value) || 0;
+  const date = document.getElementById('f-stock-date').value;
+  const memo = document.getElementById('f-stock-memo').value;
+  if (!isbn || !qty) return alert('도서와 수량을 입력하세요.');
+  const db = getDB();
+  db.stock.push({ id: Date.now(), isbn, type, qty, date, memo });
+  saveDB(db);
+  closeModal('stockModal');
+  renderStockTable();
+  renderDashboard();
+}
+
+// ════════════════════════════════
+//  판매
+// ════════════════════════════════
+function renderSalesTable() {
+  const db = getDB();
+  const year = parseInt(document.getElementById('salesYear')?.value) || new Date().getFullYear();
+  const books = db.books;
+  const tbody = document.querySelector('#salesTable tbody');
+  if (!books.length) {
+    tbody.innerHTML = '<tr><td colspan="14" style="text-align:center;color:#999;padding:32px;">도서 없음</td></tr>';
+    return;
+  }
+  tbody.innerHTML = books.map(b => {
+    const months = Array.from({length:12}, (_,i) => {
+      const rec = db.sales.find(s => s.isbn === b.isbn && s.year === year && s.month === i+1);
+      return rec ? rec.qty : 0;
+    });
+    const total = months.reduce((a,v) => a+v, 0);
+    return `<tr>
+      <td><strong>${b.title}</strong></td>
+      ${months.map((v,i) => `<td style="text-align:right; cursor:pointer; color:${v?'#1a1a1a':'#ccc'};"
+        onclick="quickSales('${b.isbn}',${year},${i+1},${v})">${v||'-'}</td>`).join('')}
+      <td style="text-align:right; font-weight:700;">${total.toLocaleString()}</td>
+    </tr>`;
+  }).join('');
+}
+
+function quickSales(isbn, year, month, cur) {
+  document.getElementById('f-sales-book').value = isbn;
+  document.getElementById('f-sales-year').value = year;
+  document.getElementById('f-sales-month').value = month;
+  document.getElementById('f-sales-qty').value = cur || '';
+  openModal('salesModal');
+}
+
+function openSalesModal() {
+  populateBookSelects();
+  const now = new Date();
+  document.getElementById('f-sales-year').value = now.getFullYear();
+  document.getElementById('f-sales-month').value = now.getMonth() + 1;
+  document.getElementById('f-sales-qty').value = '';
+  document.getElementById('f-sales-memo').value = '';
+  openModal('salesModal');
+}
+
+function saveSales() {
+  const isbn = document.getElementById('f-sales-book').value;
+  const year = parseInt(document.getElementById('f-sales-year').value);
+  const month = parseInt(document.getElementById('f-sales-month').value);
+  const qty = parseInt(document.getElementById('f-sales-qty').value) || 0;
+  const memo = document.getElementById('f-sales-memo').value;
+  if (!isbn || !year || !month) return alert('도서, 연도, 월을 입력하세요.');
+  const db = getDB();
+  const idx = db.sales.findIndex(s => s.isbn === isbn && s.year === year && s.month === month);
+  if (idx >= 0) db.sales[idx] = { isbn, year, month, qty, memo };
+  else db.sales.push({ isbn, year, month, qty, memo });
+  saveDB(db);
+  closeModal('salesModal');
+  renderSalesTable();
+  renderDashboard();
+}
+
+function initSalesYear() {
+  const sel = document.getElementById('salesYear');
+  const now = new Date().getFullYear();
+  sel.innerHTML = '';
+  for (let y = now; y >= now - 5; y--) {
+    sel.innerHTML += `<option value="${y}">${y}년</option>`;
+  }
+}
+
+// ════════════════════════════════
+//  제작 사양
+// ════════════════════════════════
+function renderSpecTable() {
+  const db = getDB();
+  const tbody = document.querySelector('#specTable tbody');
+  if (!db.specs.length) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#999;padding:32px;">등록된 사양 없음</td></tr>';
+    return;
+  }
+  tbody.innerHTML = db.specs.map((s,i) => `<tr>
+    <td><strong>${bookTitle(s.isbn)}</strong></td>
+    <td>${s.size||'-'}</td>
+    <td style="text-align:right;">${s.pages ? s.pages+'p' : '-'}</td>
+    <td>${s.binding||'-'}</td>
+    <td>${s.wing||'-'}</td>
+    <td style="font-size:12px;">${s.coverPaper||'-'}</td>
+    <td style="font-size:12px;">${s.innerPaper||'-'}</td>
+    <td>${s.color||'-'}</td>
+    <td style="font-size:12px;">${s.special||'-'}</td>
+    <td>
+      <button class="btn btn-sm btn-secondary" onclick="editSpec(${i})">수정</button>
+      <button class="btn btn-sm btn-danger" onclick="deleteSpec(${i})">삭제</button>
+    </td>
+  </tr>`).join('');
+}
+
+function openSpecModal(idx) {
+  populateBookSelects();
+  const db = getDB();
+  if (idx !== undefined) {
+    const s = db.specs[idx];
+    document.getElementById('f-spec-book').value = s.isbn || '';
+    document.getElementById('f-spec-size').value = s.sizeType || '신국판 (153×224mm)';
+    document.getElementById('f-spec-size-custom').value = s.sizeCustom || '';
+    document.getElementById('f-spec-pages').value = s.pages || '';
+    document.getElementById('f-spec-binding').value = s.binding || '무선제본';
+    document.getElementById('f-spec-wing').value = s.wing || '없음';
+    document.getElementById('f-spec-cover-paper').value = s.coverPaper || '';
+    document.getElementById('f-spec-inner-paper').value = s.innerPaper || '';
+    document.getElementById('f-spec-color').value = s.color || '흑백 (1도)';
+    document.getElementById('f-spec-special').value = s.special || '';
+    document.getElementById('f-spec-note').value = s.note || '';
+    document.getElementById('specModal').dataset.editIdx = idx;
+    document.getElementById('specModalTitle').textContent = '제작 사양 수정';
+  } else {
+    ['f-spec-pages','f-spec-size-custom','f-spec-cover-paper','f-spec-inner-paper','f-spec-special','f-spec-note'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('f-spec-book').value = '';
+    delete document.getElementById('specModal').dataset.editIdx;
+    document.getElementById('specModalTitle').textContent = '제작 사양 등록';
+  }
+  openModal('specModal');
+}
+function editSpec(i) { openSpecModal(i); }
+function deleteSpec(i) {
+  if (!confirm('삭제하시겠습니까?')) return;
+  const db = getDB();
+  db.specs.splice(i,1);
+  saveDB(db);
+  renderSpecTable();
+}
+function saveSpec() {
+  const isbn = document.getElementById('f-spec-book').value;
+  if (!isbn) return alert('도서를 선택하세요.');
+  const sizeType = document.getElementById('f-spec-size').value;
+  const sizeCustom = document.getElementById('f-spec-size-custom').value.trim();
+  const size = sizeCustom || sizeType;
+  const rec = {
+    isbn, sizeType, sizeCustom, size,
+    pages: document.getElementById('f-spec-pages').value,
+    binding: document.getElementById('f-spec-binding').value,
+    wing: document.getElementById('f-spec-wing').value,
+    coverPaper: document.getElementById('f-spec-cover-paper').value,
+    innerPaper: document.getElementById('f-spec-inner-paper').value,
+    color: document.getElementById('f-spec-color').value,
+    special: document.getElementById('f-spec-special').value,
+    note: document.getElementById('f-spec-note').value,
+  };
+  const db = getDB();
+  const editIdx = document.getElementById('specModal').dataset.editIdx;
+  if (editIdx !== undefined) db.specs[parseInt(editIdx)] = rec;
+  else db.specs.push(rec);
+  saveDB(db);
+  closeModal('specModal');
+  renderSpecTable();
+}
+
+// ════════════════════════════════
+//  제작 일정
+// ════════════════════════════════
+const STATUS_COLOR = { '편집중':'#1976d2','인쇄중':'#f57c00','납품완료':'#2e7d32','보류':'#888' };
+
+function renderScheduleTable() {
+  const db = getDB();
+  const tbody = document.querySelector('#scheduleTable tbody');
+  if (!db.schedules.length) {
+    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;color:#999;padding:32px;">등록된 일정 없음</td></tr>';
+    return;
+  }
+  tbody.innerHTML = db.schedules.map((s,i) => {
+    const color = STATUS_COLOR[s.status] || '#888';
+    return `<tr>
+      <td><strong>${bookTitle(s.isbn)}</strong></td>
+      <td style="text-align:right;">${s.qty ? parseInt(s.qty).toLocaleString()+'부' : '-'}</td>
+      <td>${s.editDate||'-'}</td>
+      <td>${s.orderDate||'-'}</td>
+      <td>${s.printDate||'-'}</td>
+      <td><strong>${s.deliveryDate||'-'}</strong></td>
+      <td>${s.doneDate||'-'}</td>
+      <td style="font-size:12px;">${s.printer||'-'}</td>
+      <td><span style="color:${color}; font-weight:600; font-size:13px;">● ${s.status||'-'}</span></td>
+      <td>
+        <button class="btn btn-sm btn-secondary" onclick="editSchedule(${i})">수정</button>
+        <button class="btn btn-sm btn-danger" onclick="deleteSchedule(${i})">삭제</button>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function openScheduleModal(idx) {
+  populateBookSelects();
+  const db = getDB();
+  if (idx !== undefined) {
+    const s = db.schedules[idx];
+    document.getElementById('f-sch-book').value = s.isbn || '';
+    document.getElementById('f-sch-qty').value = s.qty || '';
+    document.getElementById('f-sch-printer').value = s.printer || '';
+    document.getElementById('f-sch-edit').value = s.editDate || '';
+    document.getElementById('f-sch-order').value = s.orderDate || '';
+    document.getElementById('f-sch-print').value = s.printDate || '';
+    document.getElementById('f-sch-delivery').value = s.deliveryDate || '';
+    document.getElementById('f-sch-done').value = s.doneDate || '';
+    document.getElementById('f-sch-status').value = s.status || '편집중';
+    document.getElementById('f-sch-memo').value = s.memo || '';
+    document.getElementById('scheduleModal').dataset.editIdx = idx;
+    document.getElementById('scheduleModalTitle').textContent = '제작 일정 수정';
+  } else {
+    ['f-sch-qty','f-sch-printer','f-sch-edit','f-sch-order','f-sch-print','f-sch-delivery','f-sch-done','f-sch-memo'].forEach(id => {
+      document.getElementById(id).value = '';
+    });
+    document.getElementById('f-sch-book').value = '';
+    document.getElementById('f-sch-status').value = '편집중';
+    delete document.getElementById('scheduleModal').dataset.editIdx;
+    document.getElementById('scheduleModalTitle').textContent = '제작 일정 등록';
+  }
+  openModal('scheduleModal');
+}
+function editSchedule(i) { openScheduleModal(i); }
+function deleteSchedule(i) {
+  if (!confirm('삭제하시겠습니까?')) return;
+  const db = getDB();
+  db.schedules.splice(i,1);
+  saveDB(db);
+  renderScheduleTable();
+}
+function saveSchedule() {
+  const isbn = document.getElementById('f-sch-book').value;
+  if (!isbn) return alert('도서를 선택하세요.');
+  const rec = {
+    isbn,
+    qty: document.getElementById('f-sch-qty').value,
+    printer: document.getElementById('f-sch-printer').value,
+    editDate: document.getElementById('f-sch-edit').value,
+    orderDate: document.getElementById('f-sch-order').value,
+    printDate: document.getElementById('f-sch-print').value,
+    deliveryDate: document.getElementById('f-sch-delivery').value,
+    doneDate: document.getElementById('f-sch-done').value,
+    status: document.getElementById('f-sch-status').value,
+    memo: document.getElementById('f-sch-memo').value,
+  };
+  const db = getDB();
+  const editIdx = document.getElementById('scheduleModal').dataset.editIdx;
+  if (editIdx !== undefined) db.schedules[parseInt(editIdx)] = rec;
+  else db.schedules.push(rec);
+  saveDB(db);
+  closeModal('scheduleModal');
+  renderScheduleTable();
+  renderDashboard();
+}
+
+// ════════════════════════════════
+//  대시보드
+// ════════════════════════════════
+function renderDashboard() {
+  const db = getDB();
+  const books = db.books;
+  document.getElementById('st-total').innerHTML = books.length + '<span class="stat-unit">종</span>';
+
+  let totalStock = 0, lowCount = 0;
+  books.forEach(b => {
+    const s = getStockSummary(b.isbn);
+    totalStock += s.current;
+    if (s.current <= 100) lowCount++;
+  });
+  document.getElementById('st-stock').innerHTML = totalStock.toLocaleString() + '<span class="stat-unit">부</span>';
+  document.getElementById('st-low').innerHTML = lowCount + '<span class="stat-unit">종</span>';
+
+  const now = new Date();
+  const thisMonth = db.sales
+    .filter(s => s.year === now.getFullYear() && s.month === now.getMonth() + 1)
+    .reduce((a,s) => a + s.qty, 0);
+  document.getElementById('st-month').innerHTML = thisMonth.toLocaleString() + '<span class="stat-unit">부</span>';
+
+  // 재고 부족 테이블
+  const lowTbody = document.querySelector('#lowStockTable tbody');
+  const lowBooks = books
+    .map(b => ({ b, s: getStockSummary(b.isbn) }))
+    .filter(x => x.s.current <= 100)
+    .sort((a,b) => a.s.current - b.s.current)
+    .slice(0, 8);
+  if (!lowBooks.length) {
+    lowTbody.innerHTML = '<tr><td colspan="3" style="color:#999;text-align:center;padding:20px;">재고 부족 도서 없음</td></tr>';
+  } else {
+    lowTbody.innerHTML = lowBooks.map(({b,s}) => `<tr>
+      <td>${b.title}</td>
+      <td style="text-align:right; font-weight:700; color:#e53935;">${s.current.toLocaleString()}부</td>
+      <td>${s.current <= 0 ? '<span class="badge badge-oop">품절</span>' : '<span class="badge badge-low">부족</span>'}</td>
+    </tr>`).join('');
+  }
+
+  // 진행 중인 일정
+  const actTbody = document.querySelector('#activeScheduleTable tbody');
+  const active = db.schedules
+    .filter(s => s.status !== '납품완료')
+    .slice(0, 8);
+  if (!active.length) {
+    actTbody.innerHTML = '<tr><td colspan="3" style="color:#999;text-align:center;padding:20px;">진행 중인 일정 없음</td></tr>';
+  } else {
+    actTbody.innerHTML = active.map(s => `<tr>
+      <td>${bookTitle(s.isbn)}</td>
+      <td><span style="color:${STATUS_COLOR[s.status]||'#888'};font-weight:600;">● ${s.status}</span></td>
+      <td>${s.deliveryDate||'-'}</td>
+    </tr>`).join('');
+  }
+
+  // 월별 판매 차트
+  drawSalesChart(db);
+}
+
+function drawSalesChart(db) {
+  const canvas = document.getElementById('salesChart');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  const now = new Date();
+  const months = [];
+  const totals = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push(`${d.getFullYear()}년 ${d.getMonth()+1}월`);
+    const total = db.sales
+      .filter(s => s.year === d.getFullYear() && s.month === d.getMonth()+1)
+      .reduce((a,s) => a + s.qty, 0);
+    totals.push(total);
+  }
+  const W = canvas.offsetWidth || 800;
+  const H = 160;
+  canvas.width = W;
+  canvas.height = H;
+  ctx.clearRect(0,0,W,H);
+  const max = Math.max(...totals, 1);
+  const pad = { l:40, r:20, t:16, b:36 };
+  const barW = Math.floor((W - pad.l - pad.r) / months.length * 0.5);
+  const gap = (W - pad.l - pad.r) / months.length;
+  ctx.fillStyle = '#f0f0f0';
+  for (let g = 0; g <= 4; g++) {
+    const y = pad.t + (H - pad.t - pad.b) * g / 4;
+    ctx.fillRect(pad.l, y, W - pad.l - pad.r, 1);
+  }
+  months.forEach((m, i) => {
+    const x = pad.l + gap * i + gap / 2;
+    const bh = (totals[i] / max) * (H - pad.t - pad.b);
+    const by = H - pad.b - bh;
+    ctx.fillStyle = '#3a7d44';
+    ctx.beginPath();
+    ctx.roundRect(x - barW/2, by, barW, bh, [4,4,0,0]);
+    ctx.fill();
+    ctx.fillStyle = '#888';
+    ctx.font = '11px Noto Sans KR, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(m.replace(/^\d+년 /,''), x, H - pad.b + 14);
+    if (totals[i] > 0) {
+      ctx.fillStyle = '#1a1a1a';
+      ctx.font = 'bold 11px Noto Sans KR, sans-serif';
+      ctx.fillText(totals[i].toLocaleString(), x, by - 4);
+    }
+  });
+}
+
+// ════════════════════════════════
+//  설정
+// ════════════════════════════════
+function renderSettings() {
+  const db = getDB();
+  document.getElementById('settingScriptUrl').value = db.scriptUrl || '';
+  const list = document.getElementById('accountList');
+  list.innerHTML = db.accounts.map((a,i) => `
+    <div class="settings-row">
+      <label><strong>${a.id}</strong> ${a.name ? '— '+a.name : ''}</label>
+      ${i > 0 ? `<button class="btn btn-sm btn-danger" onclick="deleteAccount(${i})">삭제</button>` : '<span style="font-size:12px;color:#999;">기본 계정</span>'}
+    </div>`).join('');
+}
+
+function saveSettings() {
+  const url = document.getElementById('settingScriptUrl').value.trim();
+  const db = getDB();
+  db.scriptUrl = url;
+  saveDB(db);
+  document.getElementById('settingMsg').textContent = '저장되었습니다. 도서목록을 불러옵니다...';
+  document.getElementById('settingMsg').style.color = '#3a7d44';
+  fetchBooks().then(() => {
+    document.getElementById('settingMsg').textContent = '✓ 도서목록을 불러왔습니다.';
+  }).catch(() => {
+    document.getElementById('settingMsg').textContent = '⚠ 연결 실패. URL을 확인하세요.';
+    document.getElementById('settingMsg').style.color = '#e53935';
+  });
+}
+
+async function testConnection() {
+  const url = document.getElementById('settingScriptUrl').value.trim();
+  if (!url) return alert('URL을 먼저 입력하세요.');
+  document.getElementById('settingMsg').textContent = '연결 테스트 중...';
+  document.getElementById('settingMsg').style.color = '#888';
+  try {
+    const res = await fetch(url + '?action=getBooks');
+    const data = await res.json();
+    if (data.books) {
+      document.getElementById('settingMsg').textContent = `✓ 연결 성공! 도서 ${data.books.length}종 확인`;
+      document.getElementById('settingMsg').style.color = '#3a7d44';
+    } else {
+      throw new Error(data.error || '알 수 없는 오류');
+    }
+  } catch(e) {
+    document.getElementById('settingMsg').textContent = '✗ 연결 실패: ' + e.message;
+    document.getElementById('settingMsg').style.color = '#e53935';
+  }
+}
+
+function openAccountModal() { openModal('accountModal'); }
+function saveAccount() {
+  const id = document.getElementById('f-acc-id').value.trim();
+  const pw = document.getElementById('f-acc-pw').value;
+  const name = document.getElementById('f-acc-name').value.trim();
+  if (!id || !pw) return alert('아이디와 비밀번호를 입력하세요.');
+  const db = getDB();
+  if (db.accounts.find(a => a.id === id)) return alert('이미 존재하는 아이디입니다.');
+  db.accounts.push({ id, pw, name });
+  saveDB(db);
+  closeModal('accountModal');
+  renderSettings();
+}
+function deleteAccount(i) {
+  if (!confirm('계정을 삭제하시겠습니까?')) return;
+  const db = getDB();
+  db.accounts.splice(i,1);
+  saveDB(db);
+  renderSettings();
+}
+
+function exportData() {
+  const db = getDB();
+  const blob = new Blob([JSON.stringify(db, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'geobooks_production_' + new Date().toISOString().slice(0,10) + '.json';
+  a.click();
+}
+function importData() {
+  document.getElementById('importFile').click();
+}
+function doImport(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (!confirm('현재 데이터를 덮어씁니다. 계속하시겠습니까?')) return;
+      localStorage.setItem(DB_KEY, ev.target.result);
+      alert('가져오기 완료!');
+      location.reload();
+    } catch(e) { alert('파일 형식이 올바르지 않습니다.'); }
+  };
+  reader.readAsText(file);
+}
+
+// ════════════════════════════════
+//  모달 유틸
+// ════════════════════════════════
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+// ════════════════════════════════
+//  초기화
+// ════════════════════════════════
+function initApp() {
+  initSalesYear();
+  populateBookSelects();
+  fetchBooks().then(() => {
+    renderDashboard();
+  });
+}
+
+// 로그인 체크
+if (checkLogin()) {
+  initApp();
+}
+</script>
+</body>
+</html>
