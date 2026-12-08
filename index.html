@@ -204,6 +204,36 @@ tr:hover td { background: #fafafa; }
   font-size: 13px; font-family: inherit;
 }
 
+/* ── 도서 검색 자동완성 ── */
+.book-search-wrap { position: relative; }
+.book-search-input {
+  width: 100%; padding: 8px 12px; border: 1px solid #ddd; border-radius: 7px;
+  font-size: 14px; font-family: inherit; outline: none; transition: border-color 0.2s;
+}
+.book-search-input:focus { border-color: #3a7d44; }
+.book-search-clear {
+  position: absolute; right: 8px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; color: #aaa; font-size: 16px;
+  display: none; line-height: 1; padding: 2px;
+}
+.book-search-clear.visible { display: block; }
+.book-dropdown {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 600;
+  background: #fff; border: 1px solid #ddd; border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.12); max-height: 220px; overflow-y: auto;
+  display: none;
+}
+.book-dropdown.open { display: block; }
+.book-option {
+  padding: 10px 14px; cursor: pointer; font-size: 13px;
+  border-bottom: 1px solid #f5f5f5; transition: background 0.1s;
+}
+.book-option:last-child { border-bottom: none; }
+.book-option:hover, .book-option.focused { background: #f0f7f1; }
+.book-option mark { background: none; color: #3a7d44; font-weight: 700; }
+.book-option-sub { font-size: 11px; color: #999; margin-top: 2px; }
+.book-option-empty { padding: 16px; color: #999; text-align: center; font-size: 13px; }
+
 /* ── 반응형 ── */
 @media (max-width: 900px) {
   .stat-grid { grid-template-columns: repeat(2, 1fr); }
@@ -456,8 +486,8 @@ tr:hover td { background: #fafafa; }
     <div class="modal-body">
       <div class="form-grid form-grid-2" style="margin-bottom:16px;">
         <div class="form-group">
-          <label>도서 선택</label>
-          <select id="f-stock-book"></select>
+          <label>도서 검색</label>
+          <div class="book-search-wrap" id="bsw-stock"></div>
         </div>
         <div class="form-group">
           <label>구분</label>
@@ -498,8 +528,8 @@ tr:hover td { background: #fafafa; }
     <div class="modal-body">
       <div class="form-grid form-grid-2" style="margin-bottom:16px;">
         <div class="form-group">
-          <label>도서 선택</label>
-          <select id="f-sales-book"></select>
+          <label>도서 검색</label>
+          <div class="book-search-wrap" id="bsw-sales"></div>
         </div>
         <div class="form-group">
           <label>연도</label>
@@ -543,8 +573,8 @@ tr:hover td { background: #fafafa; }
     <div class="modal-body">
       <div class="form-grid" style="margin-bottom:16px;">
         <div class="form-group" style="grid-column:1/-1;">
-          <label>도서 선택</label>
-          <select id="f-spec-book"></select>
+          <label>도서 검색</label>
+          <div class="book-search-wrap" id="bsw-spec"></div>
         </div>
         <div class="form-group">
           <label>판형</label>
@@ -630,8 +660,8 @@ tr:hover td { background: #fafafa; }
     <div class="modal-body">
       <div class="form-grid" style="margin-bottom:16px;">
         <div class="form-group" style="grid-column:1/-1;">
-          <label>도서 선택</label>
-          <select id="f-sch-book"></select>
+          <label>도서 검색</label>
+          <div class="book-search-wrap" id="bsw-sch"></div>
         </div>
         <div class="form-group">
           <label>제작 부수</label>
@@ -802,17 +832,141 @@ async function fetchBooks() {
   } catch(e) {}
 }
 
+// ════════════════════════════════
+//  도서 검색 자동완성 위젯
+// ════════════════════════════════
+const bookSearchWidgets = {}; // wrapId → { isbn, title }
+
+function createBookSearch(wrapId, onSelect) {
+  const wrap = document.getElementById(wrapId);
+  if (!wrap) return;
+  wrap.innerHTML = `
+    <input class="book-search-input" id="${wrapId}-input" type="text"
+      placeholder="도서명 또는 저자 검색..." autocomplete="off">
+    <button class="book-search-clear" id="${wrapId}-clear" tabindex="-1">×</button>
+    <div class="book-dropdown" id="${wrapId}-drop"></div>`;
+
+  const input = document.getElementById(wrapId + '-input');
+  const clear = document.getElementById(wrapId + '-clear');
+  const drop  = document.getElementById(wrapId + '-drop');
+  let focused = -1;
+
+  bookSearchWidgets[wrapId] = { isbn: '', title: '' };
+
+  function getBooks() { return getDB().books || []; }
+
+  function highlight(text, q) {
+    if (!q) return text;
+    const idx = text.toLowerCase().indexOf(q.toLowerCase());
+    if (idx < 0) return text;
+    return text.slice(0,idx) + '<mark>' + text.slice(idx, idx+q.length) + '</mark>' + text.slice(idx+q.length);
+  }
+
+  function renderDrop(q) {
+    const books = getBooks();
+    const filtered = q
+      ? books.filter(b =>
+          (b.title||'').toLowerCase().includes(q.toLowerCase()) ||
+          (b.author||'').toLowerCase().includes(q.toLowerCase()) ||
+          (b.isbn||'').includes(q))
+      : books;
+    if (!filtered.length) {
+      drop.innerHTML = '<div class="book-option-empty">검색 결과 없음</div>';
+    } else {
+      drop.innerHTML = filtered.map(b => `
+        <div class="book-option" data-isbn="${b.isbn}" data-title="${b.title}">
+          <div>${highlight(b.title||'', q)}</div>
+          <div class="book-option-sub">${highlight(b.author||'', q)}${b.isbn ? ' · ISBN '+b.isbn : ''}</div>
+        </div>`).join('');
+    }
+    focused = -1;
+    drop.classList.add('open');
+  }
+
+  function selectBook(isbn, title) {
+    input.value = title;
+    bookSearchWidgets[wrapId] = { isbn, title };
+    clear.classList.add('visible');
+    drop.classList.remove('open');
+    focused = -1;
+    if (onSelect) onSelect(isbn, title);
+  }
+
+  function moveFocus(dir) {
+    const opts = drop.querySelectorAll('.book-option');
+    if (!opts.length) return;
+    opts[focused]?.classList.remove('focused');
+    focused = Math.max(0, Math.min(opts.length-1, focused + dir));
+    opts[focused]?.classList.add('focused');
+    opts[focused]?.scrollIntoView({ block: 'nearest' });
+  }
+
+  input.addEventListener('input', () => {
+    const q = input.value.trim();
+    clear.classList.toggle('visible', !!q);
+    bookSearchWidgets[wrapId] = { isbn: '', title: q };
+    renderDrop(q);
+  });
+
+  input.addEventListener('focus', () => {
+    renderDrop(input.value.trim());
+  });
+
+  input.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown') { e.preventDefault(); moveFocus(1); }
+    else if (e.key === 'ArrowUp') { e.preventDefault(); moveFocus(-1); }
+    else if (e.key === 'Enter') {
+      const opts = drop.querySelectorAll('.book-option');
+      if (focused >= 0 && opts[focused]) {
+        const el = opts[focused];
+        selectBook(el.dataset.isbn, el.dataset.title);
+      }
+    } else if (e.key === 'Escape') { drop.classList.remove('open'); }
+  });
+
+  drop.addEventListener('mousedown', e => {
+    const opt = e.target.closest('.book-option');
+    if (opt) selectBook(opt.dataset.isbn, opt.dataset.title);
+  });
+
+  clear.addEventListener('mousedown', e => {
+    e.preventDefault();
+    input.value = '';
+    bookSearchWidgets[wrapId] = { isbn: '', title: '' };
+    clear.classList.remove('visible');
+    drop.classList.remove('open');
+    input.focus();
+  });
+
+  document.addEventListener('click', e => {
+    if (!wrap.contains(e.target)) drop.classList.remove('open');
+  });
+}
+
+function getBookSearchIsbn(wrapId) {
+  return bookSearchWidgets[wrapId]?.isbn || '';
+}
+
+function setBookSearch(wrapId, isbn, title) {
+  const input = document.getElementById(wrapId + '-input');
+  const clear = document.getElementById(wrapId + '-clear');
+  if (!input) return;
+  input.value = title || '';
+  bookSearchWidgets[wrapId] = { isbn: isbn||'', title: title||'' };
+  if (clear) clear.classList.toggle('visible', !!title);
+}
+
+function clearBookSearch(wrapId) {
+  setBookSearch(wrapId, '', '');
+}
+
 function populateBookSelects() {
-  const db = getDB();
-  const books = db.books;
-  const selects = ['f-stock-book','f-sales-book','f-spec-book','f-sch-book'];
-  selects.forEach(id => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    const cur = sel.value;
-    sel.innerHTML = '<option value="">-- 도서 선택 --</option>' +
-      books.map(b => `<option value="${b.isbn}">${b.title}</option>`).join('');
-    if (cur) sel.value = cur;
+  // 위젯이 없으면 생성
+  ['stock','sales','spec','sch'].forEach(key => {
+    const wrapId = 'bsw-' + key;
+    if (!document.getElementById(wrapId + '-input')) {
+      createBookSearch(wrapId);
+    }
   });
 }
 
@@ -879,6 +1033,7 @@ function renderStockTable() {
 
 function openStockModal() {
   populateBookSelects();
+  clearBookSearch('bsw-stock');
   document.getElementById('f-stock-date').value = new Date().toISOString().slice(0,10);
   document.getElementById('f-stock-qty').value = '';
   document.getElementById('f-stock-memo').value = '';
@@ -886,7 +1041,7 @@ function openStockModal() {
 }
 
 function saveStock() {
-  const isbn = document.getElementById('f-stock-book').value;
+  const isbn = getBookSearchIsbn('bsw-stock');
   const type = document.getElementById('f-stock-type').value;
   const qty = parseInt(document.getElementById('f-stock-qty').value) || 0;
   const date = document.getElementById('f-stock-date').value;
@@ -928,7 +1083,9 @@ function renderSalesTable() {
 }
 
 function quickSales(isbn, year, month, cur) {
-  document.getElementById('f-sales-book').value = isbn;
+  populateBookSelects();
+  const book = getDB().books.find(b => b.isbn === isbn);
+  setBookSearch('bsw-sales', isbn, book?.title || isbn);
   document.getElementById('f-sales-year').value = year;
   document.getElementById('f-sales-month').value = month;
   document.getElementById('f-sales-qty').value = cur || '';
@@ -937,6 +1094,7 @@ function quickSales(isbn, year, month, cur) {
 
 function openSalesModal() {
   populateBookSelects();
+  clearBookSearch('bsw-sales');
   const now = new Date();
   document.getElementById('f-sales-year').value = now.getFullYear();
   document.getElementById('f-sales-month').value = now.getMonth() + 1;
@@ -946,7 +1104,7 @@ function openSalesModal() {
 }
 
 function saveSales() {
-  const isbn = document.getElementById('f-sales-book').value;
+  const isbn = getBookSearchIsbn('bsw-sales');
   const year = parseInt(document.getElementById('f-sales-year').value);
   const month = parseInt(document.getElementById('f-sales-month').value);
   const qty = parseInt(document.getElementById('f-sales-qty').value) || 0;
@@ -1003,7 +1161,8 @@ function openSpecModal(idx) {
   const db = getDB();
   if (idx !== undefined) {
     const s = db.specs[idx];
-    document.getElementById('f-spec-book').value = s.isbn || '';
+    const book = db.books.find(b => b.isbn === s.isbn);
+    setBookSearch('bsw-spec', s.isbn||'', book?.title||s.isbn||'');
     document.getElementById('f-spec-size').value = s.sizeType || '신국판 (153×224mm)';
     document.getElementById('f-spec-size-custom').value = s.sizeCustom || '';
     document.getElementById('f-spec-pages').value = s.pages || '';
@@ -1020,7 +1179,7 @@ function openSpecModal(idx) {
     ['f-spec-pages','f-spec-size-custom','f-spec-cover-paper','f-spec-inner-paper','f-spec-special','f-spec-note'].forEach(id => {
       document.getElementById(id).value = '';
     });
-    document.getElementById('f-spec-book').value = '';
+    clearBookSearch('bsw-spec');
     delete document.getElementById('specModal').dataset.editIdx;
     document.getElementById('specModalTitle').textContent = '제작 사양 등록';
   }
@@ -1035,7 +1194,7 @@ function deleteSpec(i) {
   renderSpecTable();
 }
 function saveSpec() {
-  const isbn = document.getElementById('f-spec-book').value;
+  const isbn = getBookSearchIsbn('bsw-spec');
   if (!isbn) return alert('도서를 선택하세요.');
   const sizeType = document.getElementById('f-spec-size').value;
   const sizeCustom = document.getElementById('f-spec-size-custom').value.trim();
@@ -1097,7 +1256,8 @@ function openScheduleModal(idx) {
   const db = getDB();
   if (idx !== undefined) {
     const s = db.schedules[idx];
-    document.getElementById('f-sch-book').value = s.isbn || '';
+    const book = db.books.find(b => b.isbn === s.isbn);
+    setBookSearch('bsw-sch', s.isbn||'', book?.title||s.isbn||'');
     document.getElementById('f-sch-qty').value = s.qty || '';
     document.getElementById('f-sch-printer').value = s.printer || '';
     document.getElementById('f-sch-edit').value = s.editDate || '';
@@ -1113,7 +1273,7 @@ function openScheduleModal(idx) {
     ['f-sch-qty','f-sch-printer','f-sch-edit','f-sch-order','f-sch-print','f-sch-delivery','f-sch-done','f-sch-memo'].forEach(id => {
       document.getElementById(id).value = '';
     });
-    document.getElementById('f-sch-book').value = '';
+    clearBookSearch('bsw-sch');
     document.getElementById('f-sch-status').value = '편집중';
     delete document.getElementById('scheduleModal').dataset.editIdx;
     document.getElementById('scheduleModalTitle').textContent = '제작 일정 등록';
@@ -1129,7 +1289,7 @@ function deleteSchedule(i) {
   renderScheduleTable();
 }
 function saveSchedule() {
-  const isbn = document.getElementById('f-sch-book').value;
+  const isbn = getBookSearchIsbn('bsw-sch');
   if (!isbn) return alert('도서를 선택하세요.');
   const rec = {
     isbn,
@@ -1369,7 +1529,8 @@ function closeModal(id) { document.getElementById(id).classList.remove('open'); 
 // ════════════════════════════════
 function initApp() {
   initSalesYear();
-  populateBookSelects();
+  // 위젯 미리 생성 (도서목록 없어도 DOM 준비)
+  ['stock','sales','spec','sch'].forEach(key => createBookSearch('bsw-' + key));
   fetchBooks().then(() => {
     renderDashboard();
   });
