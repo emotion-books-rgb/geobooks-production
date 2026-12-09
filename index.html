@@ -76,7 +76,7 @@ header {
   padding: 14px 20px; font-size: 14px; font-weight: 500; color: #666;
   border: none; background: none; cursor: pointer; font-family: inherit;
   border-bottom: 2px solid transparent; margin-bottom: -1px;
-  transition: color 0.2s;
+  transition: color 0.2s; white-space: nowrap; flex-shrink: 0;
 }
 .tab-btn:hover { color: #3a7d44; }
 .tab-btn.active { color: #3a7d44; border-bottom-color: #3a7d44; font-weight: 600; }
@@ -245,6 +245,14 @@ tr:hover td { background: #fafafa; }
 @media (max-width: 600px) {
   .stat-grid { grid-template-columns: 1fr 1fr; }
   .form-grid { grid-template-columns: 1fr; }
+  header { padding: 0 12px; }
+  .header-left { gap: 8px; min-width: 0; }
+  .header-title { font-size: 15px; white-space: nowrap; }
+  .header-sub, .header-user { display: none; }
+  .header-right { gap: 8px; flex-shrink: 0; }
+  .tab-nav { padding: 0 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .tab-nav::-webkit-scrollbar { display: none; }
+  .tab-btn { padding: 12px 12px; font-size: 13px; }
 }
 </style>
 </head>
